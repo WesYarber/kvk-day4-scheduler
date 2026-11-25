@@ -1,0 +1,552 @@
+/*
+ * The player availability portal (submit.html).
+ *
+ * These rules lived in a 500-line inline <style> element in submit.html until
+ * 2026-08-21. They were lifted out so kvk.wesyarber.net could enforce a CSP
+ * with `style-src-elem 'self'` — an inline <style> needs 'unsafe-inline' on
+ * that directive, and this block was the only thing on the host asking for it.
+ *
+ * styles.css is loaded first and holds everything shared with index.html; this
+ * file is portal-only and overrides it, so keep the load order.
+ */
+
+body {
+  background: radial-gradient(circle at top right, #111a2e 0%, #080b13 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  min-height: 100vh;
+}
+
+.portal-card {
+  width: 100%;
+  max-width: 680px;
+  background: rgba(22, 32, 53, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  padding: 2.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.portal-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--primary) 0%, #a855f7 50%, var(--accent) 100%);
+}
+
+.portal-header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+.portal-title {
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin-bottom: 0.5rem;
+  background: linear-gradient(135deg, var(--text-primary) 30%, var(--text-secondary) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.portal-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.step-indicator {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 2.5rem;
+  position: relative;
+  max-width: 450px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.step-indicator::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: var(--border-color);
+  z-index: 1;
+  transform: translateY(-50%);
+}
+
+.step-indicator-progress {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 0%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--primary) 0%, #a855f7 100%);
+  z-index: 2;
+  transform: translateY(-50%);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.step-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: var(--bg-secondary);
+  border: 2px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 0.85rem;
+  z-index: 3;
+  transition: all 0.3s ease;
+  color: var(--text-muted);
+}
+
+.step-dot.active {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  color: var(--text-primary);
+  box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+}
+
+.step-dot.completed {
+  border-color: #10b981;
+  background-color: #10b981;
+  color: var(--text-primary);
+}
+
+.step-content {
+  display: none;
+  animation: fadeIn 0.4s ease-out forwards;
+}
+
+.step-content.active {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.form-group {
+  margin-bottom: 1.5rem;
+}
+
+.form-label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.form-input {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  transition: all 0.2s ease;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+.form-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-portal {
+  width: 100%;
+  padding: 0.9rem 1.5rem;
+  background: linear-gradient(135deg, var(--primary) 0%, #4f46e5 100%);
+  border: none;
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+  transition: all 0.2s ease;
+}
+
+.btn-portal:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.35);
+}
+
+.btn-portal:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-portal:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-secondary-portal {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  box-shadow: none;
+  margin-top: 0.75rem;
+}
+
+.btn-secondary-portal:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+/* Step 2: Verification details style */
+.character-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.character-info-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.character-info-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.character-info-value {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Step 3: Timezone verification */
+.timezone-status-box {
+  background-color: rgba(99, 102, 241, 0.08);
+  border: 1px dashed var(--primary);
+  border-radius: 10px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+.timezone-clock {
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 0.5rem;
+  font-family: monospace;
+  letter-spacing: 0.05em;
+}
+
+.timezone-prompt {
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  margin-bottom: 1.25rem;
+}
+
+.confirm-btn-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+.btn-confirm {
+  padding: 0.75rem 1rem;
+  font-size: 0.95rem;
+}
+
+.btn-confirm-yes {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+}
+
+.btn-confirm-yes:hover {
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
+}
+
+/* Step 4: Availability Timeline Styles */
+.availability-intro {
+  text-align: center;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.timeline-scroll-container {
+  overflow-x: auto;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1.5rem 1rem 1rem 1rem;
+  margin-bottom: 1.5rem;
+  scrollbar-width: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.timeline-scroll-container::-webkit-scrollbar {
+  height: 8px;
+  display: block;
+}
+.timeline-scroll-container::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 4px;
+}
+.timeline-scroll-container::-webkit-scrollbar-thumb {
+  background: rgba(99, 102, 241, 0.4);
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.timeline-scroll-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.6);
+}
+
+.portal-timeline {
+  display: flex;
+  gap: 6px;
+  min-width: 1440px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.timeline-slot {
+  flex: 1;
+  height: 62px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.15s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.timeline-slot:hover {
+  border-color: var(--text-muted);
+  background-color: var(--bg-tertiary);
+}
+
+.timeline-slot.selected {
+  background: linear-gradient(135deg, var(--primary) 0%, #4f46e5 100%);
+  border-color: #818cf8;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+}
+
+.timeline-slot .slot-hour {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--text-primary);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.timeline-slot .slot-label {
+  font-size: 0.55rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.timeline-slot.selected .slot-label {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.timeline-slot .slot-utc {
+  font-size: 0.45rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.timeline-slot.selected .slot-utc {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.selection-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  padding: 0 0.25rem;
+  font-size: 0.85rem;
+}
+
+.selected-count-badge {
+  background-color: var(--primary-glow);
+  color: #818cf8;
+  padding: 0.25rem 0.6rem;
+  border-radius: 20px;
+  border: 1px solid rgba(99, 102, 241, 0.3);
+  font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .portal-card {
+    padding: 1.5rem;
+  }
+}
+
+/* Success state */
+.success-screen {
+  text-align: center;
+  padding: 1rem 0;
+}
+
+.success-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: rgba(16, 185, 129, 0.1);
+  border: 2px solid #10b981;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.5rem auto;
+  color: #10b981;
+  font-size: 2rem;
+  animation: scaleUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+@keyframes scaleUp {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.success-details {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 1rem;
+  text-align: left;
+  margin: 1.5rem 0;
+  font-size: 0.9rem;
+}
+
+.success-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.success-row:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.success-label {
+  color: var(--text-secondary);
+}
+
+.success-val {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Loading Spinner */
+.spinner {
+  border: 3px solid rgba(255, 255, 255, 0.1);
+  border-top: 3px solid var(--text-primary);
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  animation: spin 1s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.error-text {
+  color: var(--accent);
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* ------------------------------------------------------------------ language
+ *
+ * On this page the switcher sits in the portal header, under the subtitle, on
+ * both the standalone page and the copy the dashboard opens in an iframe. The
+ * control's own look (.lang-select, .lang-offer, .lang-offer-btn) lives in
+ * styles.css, which BOTH pages load — the dashboard has a switcher too, and
+ * two copies of those rules would drift apart the first time one was touched.
+ */
+.lang-bar {
+  margin-top: 0.85rem;
+  display: flex;
+  justify-content: center;
+}
+
+/* ---------------------------------------------------------------------- RTL
+ *
+ * Arabic sets dir="rtl" on <html>, which mirrors the whole document. Two things
+ * must NOT mirror, because they are not language — they are clock time, and
+ * time reads left to right regardless of the script around it:
+ *
+ *   - the 24-hour availability timeline, whose columns are 00:00 -> 23:00;
+ *   - the 1-2-3-4 step indicator, whose progress bar is anchored on the left.
+ *
+ * Flipping either produces a grid that looks right and means the opposite of
+ * what the player intended, which is the worst kind of wrong here: they would
+ * paint an evening and submit a morning.
+ */
+[dir="rtl"] .timeline-scroll-container,
+[dir="rtl"] .portal-timeline,
+[dir="rtl"] .step-indicator {
+  direction: ltr;
+}
+
+/* The summary line under the grid is prose, so it reads RTL again even though
+   the grid it describes does not. */
+[dir="rtl"] .selection-summary,
+[dir="rtl"] .availability-intro {
+  direction: rtl;
+}

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<!-- data-i18n-dir: this page opts in to RTL mirroring for Arabic. -->
+<html lang="en" data-i18n-dir>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="KvK Combat Day Availability Submission Portal for Kingshot Players.">
+  <title data-i18n="page.title">KvK Day 4 Scheduler — Submit Availability</title>
+  <!-- The catalogs and the language rules. Plain scripts, loaded before the
+       page's own, so the first paint is already in the right language. -->
+  <script src="translations.js?v=2"></script>
+  <script src="i18n.js?v=2"></script>
+  <script src="i18n-dom.js?v=1"></script>
+  <link rel="stylesheet" href="vendor/outfit-v15/font.css">
+  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="submit.css?v=3">
+</head>
+<body>
+
+  <div class="portal-card">
+    <div class="portal-header">
+      <div class="portal-title" data-i18n="portal.title">Combat Day Availability Portal</div>
+      <div class="portal-subtitle" data-i18n="portal.subtitle">Provide your active hours for scheduling and coordination</div>
+      <div class="lang-bar">
+        <select id="lang-select" class="lang-select" data-i18n-aria-label="lang.label"></select>
+      </div>
+    </div>
+
+    <!-- Filled in only when the request's country suggests a language the
+         device did not ask for. Written IN that language, because the reader it
+         is for cannot read the page it sits on. -->
+    <div id="lang-offer" class="lang-offer" hidden></div>
+
+    <!-- Step Visual Indicator -->
+    <div class="step-indicator">
+      <div class="step-indicator-progress" id="indicator-progress"></div>
+      <div class="step-dot active" data-step="1">1</div>
+      <div class="step-dot" data-step="2">2</div>
+      <div class="step-dot" data-step="3">3</div>
+      <div class="step-dot" data-step="4">4</div>
+    </div>
+
+    <!-- STEP 1: Enter Player ID -->
+    <div class="step-content active" id="step-1-content">
+      <div class="form-group">
+        <label class="form-label" for="player-id-input" data-i18n="step1.label">Enter In-Game Player ID</label>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.75rem; line-height: 1.4; padding: 0.75rem; background-color: var(--bg-secondary); border-radius: 8px; border: 1px dashed var(--border-color);">
+          ℹ️ <strong data-i18n="step1.howToFind">How to find it:</strong> <span data-i18n="step1.howToFindBody">Click your profile image in Kingshot in the top left. The ID is located directly under your name and above your power total.</span>
+        </div>
+        <input type="text" id="player-id-input" class="form-input" data-i18n-placeholder="ph.playerId" placeholder="e.g. 224405295" pattern="[0-9]*" inputmode="numeric">
+        <div id="step1-error" class="error-text" style="display: none;"></div>
+      </div>
+      <button id="btn-fetch-details" class="btn-portal">
+        <span data-i18n="step1.verify">Verify Player ID</span>
+        <div id="fetch-spinner" class="spinner" style="display: none;"></div>
+      </button>
+
+      <div id="confirm-cta-block" style="text-align:center; margin-top:1.25rem; padding-top:1.25rem; border-top:1px solid var(--border-color);">
+        <div id="confirm-cta-text" style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.6rem;" data-i18n="step1.ctaText">Already submitted and the schedule is posted?</div>
+        <button id="btn-view-my-slot" class="btn-portal btn-secondary-portal" style="margin:0;">
+          <span data-i18n="step1.viewSlot">View &amp; confirm my scheduled time</span>
+          <div id="myslot-spinner" class="spinner" style="display: none;"></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ASK ID: the schedule is out and this browser doesn't know who you are.
+         The first thing a player sees, ahead of the submission form. -->
+    <div class="step-content" id="confirm-id-content">
+      <h2 style="font-size:1.35rem; text-align:center; margin-bottom:0.35rem;" data-i18n="confirmId.title">The schedule is posted</h2>
+      <div style="text-align:center; color:var(--text-secondary); margin-bottom:1.25rem; line-height:1.5;">
+        <span data-i18n="confirmId.intro">Enter your Player ID to see your assigned time and confirm it.</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="confirm-id-input" data-i18n="confirmId.label">In-Game Player ID</label>
+        <input type="text" id="confirm-id-input" class="form-input" data-i18n-placeholder="ph.playerId" placeholder="e.g. 224405295" pattern="[0-9]*" inputmode="numeric">
+        <div id="confirm-id-error" class="error-text" style="display: none;"></div>
+      </div>
+      <button id="btn-confirm-id-go" class="btn-portal" style="background:#10b981;">
+        <span data-i18n="confirmId.go">Show my time slot</span>
+        <div id="confirm-id-spinner" class="spinner" style="display: none;"></div>
+      </button>
+      <div style="text-align:center; margin-top:1.25rem; padding-top:1.25rem; border-top:1px solid var(--border-color);">
+        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.6rem;" data-i18n="confirmId.notYet">Haven't submitted your availability yet?</div>
+        <button id="btn-confirm-id-submit-instead" class="btn-portal btn-secondary-portal" style="margin:0;">
+          <span data-i18n="confirmId.submitInstead">Submit my availability</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- CONFIRM VIEW: player checks & confirms their scheduled time (ID-based) -->
+    <div class="step-content" id="confirm-view-content">
+      <h2 id="confirm-view-title" style="font-size:1.35rem; text-align:center; margin-bottom:0.25rem;" data-i18n="confirmView.title">Your Scheduled Time</h2>
+      <div id="confirm-view-name" style="text-align:center; color:var(--text-secondary); margin-bottom:1.25rem;"></div>
+      <div id="confirm-view-body" style="margin-bottom:1.25rem;"></div>
+      <div id="confirm-view-actions" style="display:none;">
+        <button id="btn-confirm-yes" class="btn-portal" style="background:#10b981;" data-i18n="confirmView.confirm">Confirm this time</button>
+        <button id="btn-confirm-no" class="btn-portal btn-secondary-portal" style="border-color:#7f1d1d; color:#fca5a5;" data-i18n="confirmView.decline">I can't make this time</button>
+      </div>
+      <div id="confirm-view-result" style="display:none; margin-bottom:1rem;"></div>
+      <button id="btn-confirm-back" class="btn-portal btn-secondary-portal" data-i18n="confirmView.back">Back</button>
+    </div>
+
+    <!-- STEP 2: Character Verification -->
+    <div class="step-content" id="step-2-content">
+      <div style="margin-bottom: 1.5rem; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
+        <img id="char-avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100%' height='100%' fill='%231e293b'/><circle cx='50' cy='35' r='20' fill='%2364748b'/><path d='M20 85c0-10 10-15 30-15s30 5 30 15' fill='%2364748b'/></svg>" alt="Character Avatar" style="width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--border-color); object-fit: cover; background: var(--bg-primary);">
+        <div>
+          <div id="char-verified-name" style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.25rem;">Warrior</div>
+          <div id="char-verified-id" style="font-size: 0.8rem; color: var(--text-muted);">Player ID: -</div>
+        </div>
+      </div>
+
+      <div style="font-size: 0.85rem; margin-bottom: 1.25rem; color: var(--text-secondary);">
+        <span data-i18n="step2.intro">Please confirm or modify your character information:</span>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label" for="char-name" data-i18n="step2.nameLabel">In-Game Name</label>
+        <input type="text" id="char-name" class="form-input">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="char-alliance" data-i18n="step2.allianceLabel">Alliance</label>
+        <select id="char-alliance" class="form-input" style="background-image: none;">
+          <option value="GBM">GBM</option>
+          <option value="BFF">BFF</option>
+          <option value="TSR">TSR</option>
+          <option value="KNR">KNR</option>
+          <option value="OTHER" data-i18n="step2.allianceOther">Other (enter tag)</option>
+        </select>
+        <input type="text" id="char-alliance-custom" class="form-input" data-i18n-placeholder="ph.allianceTag" placeholder="3-letter tag, e.g. ABC" maxlength="3" autocapitalize="characters" style="display: none; margin-top: 0.5rem; text-transform: uppercase;">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="char-tc" data-i18n="step2.tcLabel">Town Center Level</label>
+        <select id="char-tc" class="form-input" style="background-image: none;">
+          <option value="TG5">TG5</option>
+          <option value="TG4">TG4</option>
+          <option value="TG3">TG3</option>
+          <option value="TG2">TG2</option>
+          <option value="TG1">TG1</option>
+          <option value="T10">TC30</option>
+          <option value="T9" data-i18n="step2.tcBelow">TC29 & below</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="char-speedups" data-i18n="step2.speedupsLabel">Troop Training Speedups (Number of Days)</label>
+        <input type="number" id="char-speedups" class="form-input" data-i18n-placeholder="ph.speedups" placeholder="e.g. 15" min="0" step="1">
+        <div style="font-size: 0.72rem; color: var(--text-muted, #94a3b8); margin-top: 0.3rem;" data-i18n="step2.speedupsHelp">Speedups that only work on troop training.</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="char-general-speedups" data-i18n="step2.generalLabel">General Speedups (Number of Days)</label>
+        <input type="number" id="char-general-speedups" class="form-input" data-i18n-placeholder="ph.generalSpeedups" placeholder="e.g. 10" min="0" step="1">
+        <div style="font-size: 0.72rem; color: var(--text-muted, #94a3b8); margin-top: 0.3rem;" data-i18n="step2.generalHelp">Universal speedups you're willing to use on training day. Leave 0 if none.</div>
+      </div>
+
+      <button id="btn-confirm-details" class="btn-portal" data-i18n="step2.continue">Continue</button>
+      <button id="btn-back-to-1" class="btn-portal btn-secondary-portal" data-i18n="common.goBack">Go Back</button>
+    </div>
+
+    <!-- STEP 3: Timezone Verification -->
+    <div class="step-content" id="step-3-content">
+      <div class="timezone-status-box">
+        <div class="timezone-clock" id="current-local-clock">00:00</div>
+        <div class="timezone-prompt" id="timezone-prompt-text">
+          Your local timezone is detected as <strong>UTC</strong>.
+          Is it currently <strong>00:00</strong> where you are now?
+        </div>
+        <div class="confirm-btn-row">
+          <button id="btn-timezone-yes" class="btn-portal btn-confirm btn-confirm-yes" data-i18n="step3.tzYes">Yes, Correct</button>
+          <button id="btn-timezone-no" class="btn-portal btn-confirm btn-secondary-portal" style="margin-top: 0;" data-i18n="step3.tzNo">No, Change</button>
+        </div>
+      </div>
+
+      <div id="timezone-manual-selection" class="form-group" style="display: none;">
+        <label class="form-label" for="timezone-selector" data-i18n="step3.tzSelectLabel">Select Your Correct Timezone</label>
+        <select id="timezone-selector" class="form-input" style="background-image: none;">
+          <!-- Populated by JS -->
+        </select>
+        <button id="btn-confirm-timezone-manual" class="btn-portal" style="margin-top: 1rem;" data-i18n="step3.tzConfirmManual">Confirm Timezone</button>
+      </div>
+
+      <button id="btn-back-to-2" class="btn-portal btn-secondary-portal" data-i18n="common.goBack">Go Back</button>
+    </div>
+
+    <!-- STEP 4: Availability Grid -->
+    <div class="step-content" id="step-4-content">
+      <div class="availability-intro">
+        <span data-i18n="step4.intro">Drag across the timeline below to select the hours you are active and available for the Noble Advisor appointment (times shown in your local timezone):</span>
+      </div>
+
+      <div class="selection-summary">
+        <div data-i18n="step4.paintHint">Click & Drag to paint availability</div>
+        <div class="selected-count-badge" id="selected-count-badge" dir="ltr">0 / 24 Selected</div>
+      </div>
+
+      <div id="live-availability-summary" style="margin-bottom: 1.25rem; padding: 0.75rem 1rem; background: rgba(99, 102, 241, 0.06); border: 1px solid rgba(99, 102, 241, 0.15); border-radius: 8px; font-size: 0.85rem; display: none; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);">
+        <div style="margin-bottom: 0.35rem; color: var(--text-secondary);">
+          <strong data-i18n="step4.selectedAvailability">Selected Availability:</strong> <span id="summary-text-local" dir="ltr" style="color: var(--text-primary); font-weight: 600;">None</span>
+        </div>
+        <div style="color: var(--text-muted); font-size: 0.8rem;">
+          <strong data-i18n="step4.utcLabel">UTC:</strong> <span id="summary-text-utc" dir="ltr" style="color: var(--text-secondary);">None</span>
+        </div>
+      </div>
+
+      <div class="timeline-scroll-container">
+        <div class="portal-timeline" id="hour-grid-container">
+          <!-- Timeline cells will be injected by JS -->
+        </div>
+      </div>
+
+      <!-- Optional email notification opt-in -->
+      <div class="form-group" style="margin-top: 1.25rem; padding: 0.9rem 1rem; background: rgba(99,102,241,0.06); border: 1px solid rgba(99,102,241,0.15); border-radius: 8px;">
+        <label class="form-label" for="char-email" style="margin-bottom: 0.5rem;" data-i18n="step4.emailLabel">Would you like to be notified by email of your assigned time-slot?</label>
+        <input type="email" id="char-email" class="form-input" data-i18n-placeholder="ph.email" placeholder="you@example.com (optional)" autocomplete="email">
+        <div style="font-size: 0.72rem; color: var(--text-muted, #94a3b8); margin-top: 0.3rem;" data-i18n="step4.emailHelp">Optional. We'll email you your start time once the schedule is finalized. Leave blank to skip.</div>
+      </div>
+
+      <!-- Auto gift-code redeemer opt-in (checked by default) -->
+      <div class="form-group" style="padding: 0.9rem 1rem; background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.2); border-radius: 8px;">
+        <label style="display:flex; align-items:flex-start; gap:0.6rem; cursor:pointer;">
+          <input type="checkbox" id="char-join-redeemer" checked style="margin-top:0.15rem; width:18px; height:18px; flex-shrink:0;">
+          <span>
+            <span style="font-weight:600; color: var(--text-primary);" data-i18n="step4.redeemerLabel">Also sign me up for the auto gift-code redeemer</span>
+            <span style="display:block; font-size:0.72rem; color: var(--text-muted, #94a3b8); margin-top:0.25rem;"><span data-i18n="step4.redeemerHelp">Automatically redeems every Kingshot gift code for your account. Uses your Player ID; skipped if you're already registered.</span> <a href="/ks_redeemer/" target="_blank" rel="noopener" style="color:#34d399;" data-i18n="step4.learnMore">Learn more ↗</a></span>
+          </span>
+        </label>
+      </div>
+
+      <button id="btn-submit-availability" class="btn-portal" disabled>
+        <span data-i18n="step4.submit">Submit Availability</span>
+        <div id="submit-spinner" class="spinner" style="display: none;"></div>
+      </button>
+      <button id="btn-back-to-3" class="btn-portal btn-secondary-portal" data-i18n="common.goBack">Go Back</button>
+    </div>
+
+    <!-- SUCCESS SCREEN -->
+    <div class="step-content" id="success-screen-content">
+      <div class="success-screen">
+        <div class="success-icon">✓</div>
+        <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem; color: #10b981;" data-i18n="success.title">Submission Successful!</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem;" data-i18n="success.body">Your availability schedule has been updated and sent to leadership.</p>
+        
+        <div class="success-details">
+          <div class="success-row">
+            <span class="success-label" data-i18n="success.playerId">Player ID:</span>
+            <span class="success-val" id="success-player-id">-</span>
+          </div>
+          <div class="success-row">
+            <span class="success-label" data-i18n="success.name">Name:</span>
+            <span class="success-val" id="success-name">-</span>
+          </div>
+          <div class="success-row">
+            <span class="success-label" data-i18n="success.alliance">Alliance:</span>
+            <span class="success-val" id="success-alliance">-</span>
+          </div>
+          <div class="success-row">
+            <span class="success-label" data-i18n="success.tc">TC Level:</span>
+            <span class="success-val" id="success-tc">-</span>
+          </div>
+          <div class="success-row">
+            <span class="success-label" data-i18n="success.hours">Hours Selected:</span>
+            <span class="success-val" id="success-hours">-</span>
+          </div>
+        </div>
+
+        <div style="text-align:left; background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.25); border-radius: 10px; padding: 1rem; margin-bottom: 1.25rem;">
+          <div style="font-weight:600; color:#34d399; margin-bottom:0.4rem;">📅 <span data-i18n="success.confirmLaterTitle">Confirming your time later</span></div>
+          <div style="font-size:0.82rem; color: var(--text-secondary); line-height:1.5;">
+            <span data-i18n="success.confirmLaterBody">Once leadership finalizes the schedule, come back to this portal and use &ldquo;View &amp; confirm my scheduled time&rdquo; (your ID is remembered) to see your slot and confirm it. If email is set up, you'll also get a one-click confirmation link.</span>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap;">
+          <button id="btn-submit-another" class="btn-portal btn-secondary-portal" style="width: auto; margin: 0; display: inline-flex;">
+            <span data-i18n="success.another">Edit / Submit Another</span>
+          </button>
+          <button id="btn-close-view-schedule" class="btn-portal" style="width: auto; margin: 0; display: inline-flex; background: #10b981;">
+            <span data-i18n="success.close">Close and view schedule</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="landing.js?v=2"></script>
+  <script src="avatars.js?v=1"></script>
+  <script src="scheduling.js?v=2"></script>
+  <script src="submit.js?v=11"></script>
+</body>
+</html>

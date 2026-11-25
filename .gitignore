@@ -1,0 +1,7 @@
+# Live runtime data - never commit a deployment's players.
+submissions.json
+players_cache.json
+avatars/
+data/
+__pycache__/
+*.pyc

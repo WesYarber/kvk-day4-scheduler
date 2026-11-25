@@ -1,0 +1,38 @@
+# A minimal way to run the planner. Copy to docker-compose.yml, fill in .env,
+# then `docker compose up -d --build`. The app listens on :8090.
+#
+# Only the DATA is mounted; the code is baked into the image, so a code change
+# needs `--build`, not just a restart.
+services:
+  kvk-planner:
+    build: .
+    container_name: kvk-planner
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    volumes:
+      - ./submissions.json:/app/submissions.json
+      - ./players_cache.json:/app/players_cache.json
+      - ./avatars:/app/avatars
+      - ./data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
+      # Where players reach the site; used to build the confirm links in emails.
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-http://localhost:8090}
+      # Your kingdom: player IDs are verified against it on submission.
+      - KINGDOM_ID=${KINGDOM_ID:-1522}
+      # Optional password on the organizer dashboard. Empty = no password.
+      - VIEWER_PASSWORD=${VIEWER_PASSWORD:-}
+      # Comma-separated organizer emails who can edit the schedule once signed in.
+      - ADMIN_EMAILS=${ADMIN_EMAILS:-}
+      # Sign-in (OIDC). With no client secret, sign-in is simply disabled.
+      - YARBER_ID_ISSUER=${YARBER_ID_ISSUER:-}
+      - YARBER_ID_CLIENT_ID=${YARBER_ID_CLIENT_ID:-kvk-planner}
+      - YARBER_ID_CLIENT_SECRET=${YARBER_ID_CLIENT_SECRET:-}
+      - YARBER_ID_INTERNAL_URL=
+      - LEGACY_PT_SESSION=0
+      # Gmail SMTP with an App Password, for the "your time is ready" emails.
+      # Leave empty and the email buttons explain that email is not configured.
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - SMTP_FROM=${SMTP_FROM:-}
